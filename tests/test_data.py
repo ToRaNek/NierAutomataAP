@@ -206,3 +206,27 @@ def test_count_checks_tool_is_consistent():
     assert e["cats"]["Story chapters"][0] == len(db.CHAPTERS) and e["excluded"] < e["total"]
     assert cc.count(db.GOAL_ENDING_E, area_locks=2)["n_locks"] == 26 and cc.count(db.GOAL_ENDING_E, area_locks=0)["n_locks"] == 20
     assert cc.count(db.GOAL_ENDING_A)["total"] < cc.count(db.GOAL_ENDING_B)["total"] < e["total"]
+
+
+def test_camp_warehouse_is_not_reachable_before_chapter_05():
+    # un testeur : Desert Pass dans "Chest: Resistance Camp #11", dans l'entrepot du camp, ferme a ce moment de
+    # l'histoire -> partie bloquee. Ces emplacements comptent maintenant pour le chapitre 05.
+    from nier_automata.data import worlddb as db
+    by = {c["name"]: c for c in db.CHESTS}
+    for k in (8, 10, 11):
+        assert by[f"Chest: Resistance Camp #{k}"]["region"] == "A05"
+    assert by["Chest: Resistance Camp #1"]["region"] == "A02"
+    assert {p["name"]: p for p in db.PICKUPS}["AP Item: Resistance Camp #2"]["region"] == "A05"
+
+
+def test_chests_found_later_are_appended_so_existing_ids_do_not_move():
+    # 8 coffres "sans contenu" dans les fichiers mais bien presents en jeu (deux signales par un testeur a l'usine)
+    from nier_automata.data import worlddb as db
+    assert len(db.CHESTS) == 190 and len(db.PICKUPS) == 174
+    assert db.CHESTS[0]["name"] == "Chest: Abandoned Factory #1"
+    assert db.CHESTS[181]["name"] == "Chest: Pascal's Village #5" or db.CHESTS[181]["name"].startswith("Chest: ")
+    assert [c["name"] for c in db.CHESTS[182:]] == [
+        "Chest: Abandoned Factory #12", "Chest: Abandoned Factory #13", "Chest: Abandoned Factory #14",
+        "Chest: Amusement Park: Theater #2", "Chest: Flooded City #7", "Chest: Forest Zone #14",
+        "Chest: Forest Zone #15", "Chest: Forest Zone: Meat Box #1"]
+    assert len({c["name"] for c in db.CHESTS}) == 190

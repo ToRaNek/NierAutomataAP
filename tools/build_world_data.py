@@ -89,6 +89,15 @@ def hidden_spot(pos) -> bool:
     return any(math.hypot(pos[0] - x, pos[2] - z) < r for x, z, r in HIDDEN_SPOTS)
 
 
+def warehouse(region, label, pos):
+    """Entrepot du camp (salle des caisses) : ferme au debut de l'histoire. Un testeur y a eu le Desert Pass
+    (coffre #11) sans pouvoir entrer avant le retour du Village de Pascal : blocage complet de sa partie.
+    Les emplacements y restent (memes noms, memes identifiants) mais comptent pour le chapitre 05."""
+    if label == "Resistance Camp" and region[0] != "C" and pos[0] > 318 and 640 < pos[2] < 695:
+        return f"{region[0]}{max(int(region[1:]), 5):02d}"
+    return region
+
+
 def refine(region, label, c):
     """Corrections verifiees en jeu (tools/sweep.py) : la zone "City Ruins" couvre aussi la ville d'apres
     l'effondrement (st2/r200, chapitre 05), les egouts et les grottes, pas accessibles au chapitre 02."""
@@ -162,6 +171,7 @@ def main():
     # --- coffres
     chests = []
     skipped = defaultdict(int)
+    present_without_contents = load("ingame_verified.json").get("chests_without_contents_present", [])
     for c in world["chests"]:
         label = c["area"].get("label")
         if label not in AREAS:
@@ -174,10 +184,14 @@ def main():
             # socle d'arme (pas un coffre) : l'arme ramassee passe par les checks "Weapon Found" (vu en jeu)
             skipped["socle d'arme"] += 1
             continue
+        late = False
         if not c["box"].get("contents"):
-            # sans contenu : doublon d'un coffre voisin ou caisse de quete (verifie en jeu : absents)
-            skipped["sans contenu (doublon / caisse de quete)"] += 1
-            continue
+            # sans contenu : doublon d'un coffre voisin ou caisse de quete (verifie en jeu : absents), SAUF ceux
+            # retrouves en jeu le 2026-11-30 (un testeur a ouvert deux coffres de l'usine qui ne comptaient pas)
+            late = any(math.dist(c["position"], q) < 1.0 for q in present_without_contents)
+            if not late:
+                skipped["sans contenu (doublon / caisse de quete)"] += 1
+                continue
         if any(st.startswith(("q65", "NOT q65")) and "NOT" not in st for st in c["conditions"].get("scene_states", [])):
             skipped["caisse de la quete Sorting Trouble"] += 1
             continue
@@ -186,7 +200,7 @@ def main():
             continue
         locked = c["objId"] == "ba2016"
         region, missable = region_of(label, locked, c["conditions"].get("routes") or ())
-        region = refine(region, label, c)
+        region = warehouse(refine(region, label, c), label, c["position"])
         groups = " ".join(c["conditions"].get("group_chain") or [])
         states = [x for x in c["conditions"].get("scene_states", []) if not x.startswith("NOT")]
         # coffre qui n'existe qu'apres / pendant une quete annexe (verifie en jeu : absent sinon)
@@ -209,17 +223,21 @@ def main():
             "pre_crater": pre_crater,
             "quest_gated": bool(quest_gated),
             "contents": [it["id"] for it in c["box"].get("contents", [])][:4],
+            "_late": late,
         })
     # presence constatee en jeu : un coffre non retrouve ne recoit jamais d'objet important
     seen = {tuple(p) for p in load("ingame_verified.json")["chests_present"]}
     for c in chests:
-        c["verified"] = tuple(c["pos"]) in seen
+        c["verified"] = tuple(c["pos"]) in seen or c["_late"]
         c["excluded"] = bool(c["excluded"] or not c["verified"])
-    chests.sort(key=lambda c: (c["area"], c["pos"][0], c["pos"][2], c["pos"][1]))
+    # Les coffres ajoutes apres coup vont EN FIN de liste, numerotes a la suite de leur zone : l'identifiant d'un
+    # emplacement est son rang dans la liste, et les noms / identifiants des parties en cours ne doivent pas bouger.
+    chests.sort(key=lambda c: (c["_late"], c["area"], c["pos"][0], c["pos"][2], c["pos"][1]))
     n = defaultdict(int)
     for c in chests:
         n[c["area"]] += 1
         c["name"] = f"Chest: {c['area']} #{n[c['area']]}"
+        del c["_late"]
     data["chests"] = chests
 
     # --- points d'acces
@@ -266,7 +284,7 @@ def main():
         region, missable = region_of(label)
         for k, p in enumerate(spread(pts, PICKUPS_PER_AREA, PICKUP_MIN_DIST, anchor), 1):
             pickups.append({"area": label, "k": k, "name": f"AP Item: {label} #{k}", "pos": p["pos"],
-                            "region": region,
+                            "region": warehouse(region, label, p["pos"]),
                             "excluded": bool(missable or tuple(p["pos"]) in not_spawned or hidden_spot(p["pos"]))})
     data["pickups"] = pickups
 
