@@ -30,31 +30,51 @@ STEAM_APP_ID = "524220"
 
 
 def mod_port() -> int:
-    return mod_ports()[0]
+    return mod_endpoints()[0][0]
 
 
-def mod_ports(env=None, home: Optional[Path] = None) -> list:
-    """Ports ou chercher le mod, dans l'ordre. NIER_AP_MOD_PORT s'il est donne (seul) ; sinon le port que le mod
-    a ecrit dans le fichier mod_port a cote de sa cle (il en change quand Windows a reserve le port habituel :
-    vu en jeu, le mod n'ecoutait plus du tout), puis le port habituel."""
+def mod_endpoints(env=None, home: Optional[Path] = None) -> list:
+    """[(port, preuve)] ou chercher le mod. Un mod recent (>= 9) ecrit son port dans le fichier mod_port a cote
+    de sa cle (il en change quand Windows a reserve le port habituel) : on ne contacte alors QUE ce port, et avec
+    la poignee de main a preuve mutuelle. Sans ce fichier c'est un ancien mod : port habituel, cle brute."""
     env = os.environ if env is None else env
     try:
         forced = int(env.get("NIER_AP_MOD_PORT", "") or 0)
     except ValueError:
         forced = 0
-    if forced:
-        return [forced]
-    out = []
     for f in token_files(env, home):
         try:
             port = int(f.with_name("mod_port").read_text(encoding="ascii").strip())
         except (OSError, ValueError):
             continue
-        if 0 < port < 65536 and port not in out:
-            out.append(port)
-    if DEFAULT_PORT not in out:
-        out.append(DEFAULT_PORT)
-    return out
+        if 0 < port < 65536:
+            return [(forced or port, True)]
+    return [(forced or DEFAULT_PORT, False)]
+
+
+HELLO = b"NAP2"
+
+
+def proof(token: bytes, role: bytes, client_nonce: bytes, mod_nonce: bytes) -> bytes:
+    import hashlib
+    return hashlib.sha256(token + role + client_nonce + mod_nonce).digest()
+
+
+def handshake(s, token: bytes, secure: bool) -> None:
+    """Ouvre le lien. secure : le mod doit prouver qu'il connait la cle AVANT que le client n'envoie quoi que ce
+    soit qui en depende ; la cle elle-meme ne circule jamais. Un programme qui aurait pris le port du mod (revue
+    de securite : la cle brute lui etait envoyee) n'apprend rien. Leve OSError si la preuve est fausse."""
+    import hmac
+    if not secure:
+        s.sendall(token)                      # ancien mod (<= 8) : il n'accepte que la cle brute
+        return
+    nc = os.urandom(12)
+    s.sendall(HELLO + nc)
+    reply = _recv(s, 48)
+    ns, got = reply[:16], reply[16:]
+    if not hmac.compare_digest(got, proof(token, b"S", nc, ns)):
+        raise OSError("the program on the mod port does not know the mod key")
+    s.sendall(proof(token, b"C", nc, ns))
 
 
 def token_files(env=None, home: Optional[Path] = None) -> list:
@@ -161,24 +181,22 @@ class ModMemory:
 
     @classmethod
     def attach(cls, port: Optional[int] = None, timeout: float = 0.5,
-               token: Optional[bytes] = None) -> Optional["ModMemory"]:
+               token: Optional[bytes] = None, secure: bool = False) -> Optional["ModMemory"]:
         """None si le mod ne repond pas (jeu ferme, mod non installe) ou si la cle manque ou est refusee."""
         token = token if token is not None else read_token()
         if token is None or len(token) != TOKEN_SIZE:
             return None
-        s = None
-        for candidate in ([port] if port else mod_ports()):
-            try:
-                s = socket.create_connection(("127.0.0.1", candidate), timeout=timeout)
-                break
-            except OSError:
-                continue
-        if s is None:
+        if not port:
+            port, secure = mod_endpoints()[0]
+        try:
+            s = socket.create_connection(("127.0.0.1", port), timeout=timeout)
+        except OSError:
             return None
         try:
             s.settimeout(30)
             s.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
-            s.sendall(token + bytes([OP_INFO]))
+            handshake(s, token, secure)
+            s.sendall(bytes([OP_INFO]))
             version, pid, base = struct.unpack("<IIQ", _recv(s, 16))
         except OSError:
             s.close()

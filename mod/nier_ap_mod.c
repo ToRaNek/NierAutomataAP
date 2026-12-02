@@ -9,7 +9,12 @@
    hasard et les ecrit dans %LOCALAPPDATA%\NierAutomataAP\mod_token (profil de l'utilisateur). Le client doit
    envoyer ces 16 octets en premier ; sinon la connexion est fermee sans rien executer.
 
-   Protocole (little-endian), apres la cle : une requete = 1 octet d'operation + champs, une reponse par requete :
+   Poignee de main : "NAP2" + 12 octets au hasard ; le mod repond 16 octets au hasard + SHA-256(cle, 'S', les deux
+   tirages) ; le client verifie puis envoie SHA-256(cle, 'C', les deux tirages). La cle ne circule donc pas, et le
+   client ne dit rien a un programme qui ne la connait pas. (Les clients d'avant 0.6.5 envoient la cle brute :
+   encore accepte.)
+
+   Protocole (little-endian), apres la poignee de main : une requete = 1 octet d'operation + champs, une reponse par requete :
      1 INFO                               -> u32 version, u32 pid, u64 base de NieRAutomata.exe
      2 READ   u64 adresse, u32 taille      -> u8 ok, [taille octets si ok]
      3 WRITE  u64 adresse, u32 taille, u8 code, octets -> u8 ok      (code=1 : page de code, protection levee)
@@ -145,6 +150,55 @@ static uint32_t scan_memory(HANDLE self, char *buf, const uint8_t *pat, uint32_t
     return n;
 }
 
+/* SHA-256 d'un message court (<= 119 octets), pour la preuve mutuelle de la poignee de main. */
+static uint32_t rotr32(uint32_t x, int n) { return (x >> n) | (x << (32 - n)); }
+static void sha256_short(const uint8_t *msg, size_t n, uint8_t out[32]) {
+    static const uint32_t K[64] = {
+        0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,
+        0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,
+        0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,
+        0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+        0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,
+        0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,
+        0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2};
+    uint32_t h[8] = {0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19};
+    uint8_t buf[128];
+    size_t blocks = n < 56 ? 1 : 2, b, i;
+    if (n > 119) n = 119;
+    memset(buf, 0, sizeof buf);
+    memcpy(buf, msg, n);
+    buf[n] = 0x80;
+    for (i = 0; i < 8; i++) buf[blocks * 64 - 1 - i] = (uint8_t)(((uint64_t)n * 8) >> (8 * i));
+    for (b = 0; b < blocks; b++) {
+        uint32_t w[64], v[8], t1, t2;
+        const uint8_t *p = buf + b * 64;
+        for (i = 0; i < 16; i++) w[i] = ((uint32_t)p[4*i] << 24) | ((uint32_t)p[4*i+1] << 16) | ((uint32_t)p[4*i+2] << 8) | p[4*i+3];
+        for (i = 16; i < 64; i++) {
+            uint32_t s0 = rotr32(w[i-15], 7) ^ rotr32(w[i-15], 18) ^ (w[i-15] >> 3);
+            uint32_t s1 = rotr32(w[i-2], 17) ^ rotr32(w[i-2], 19) ^ (w[i-2] >> 10);
+            w[i] = w[i-16] + s0 + w[i-7] + s1;
+        }
+        memcpy(v, h, sizeof v);
+        for (i = 0; i < 64; i++) {
+            t1 = v[7] + (rotr32(v[4], 6) ^ rotr32(v[4], 11) ^ rotr32(v[4], 25)) + ((v[4] & v[5]) ^ (~v[4] & v[6])) + K[i] + w[i];
+            t2 = (rotr32(v[0], 2) ^ rotr32(v[0], 13) ^ rotr32(v[0], 22)) + ((v[0] & v[1]) ^ (v[0] & v[2]) ^ (v[1] & v[2]));
+            v[7] = v[6]; v[6] = v[5]; v[5] = v[4]; v[4] = v[3] + t1; v[3] = v[2]; v[2] = v[1]; v[1] = v[0]; v[0] = t1 + t2;
+        }
+        for (i = 0; i < 8; i++) h[i] += v[i];
+    }
+    for (i = 0; i < 8; i++) { out[4*i] = (uint8_t)(h[i] >> 24); out[4*i+1] = (uint8_t)(h[i] >> 16); out[4*i+2] = (uint8_t)(h[i] >> 8); out[4*i+3] = (uint8_t)h[i]; }
+}
+
+/* preuve = SHA-256(cle || role || nonce du client (12) || nonce du mod (16)) ; role 'S' = mod, 'C' = client */
+static void make_proof(char role, const uint8_t *nc, const uint8_t *ns, uint8_t out[32]) {
+    uint8_t m[sizeof token + 1 + 12 + 16];
+    memcpy(m, token, sizeof token);
+    m[sizeof token] = (uint8_t)role;
+    memcpy(m + sizeof token + 1, nc, 12);
+    memcpy(m + sizeof token + 13, ns, 16);
+    sha256_short(m, sizeof m, out);
+}
+
 static void serve(SOCKET s) {
     HANDLE self = GetCurrentProcess();
     uint8_t got[sizeof token], diff = 0;
@@ -160,8 +214,23 @@ static void serve(SOCKET s) {
         if (r > 0) have += (size_t)r;
         else if (r == 0 || WSAGetLastError() != WSAETIMEDOUT) return;
     }
-    for (i = 0; i < sizeof token; i++) diff |= got[i] ^ token[i];      /* comparaison a temps constant */
-    if (diff) return;
+    if (!memcmp(got, "NAP2", 4)) {
+        /* Poignee de main a preuve mutuelle (client >= 0.6.5) : la cle ne circule jamais. Le mod prouve D'ABORD
+           qu'il la connait, donc un programme qui aurait pris le port a notre place n'apprend rien du client. */
+        uint8_t ns[16], reply[48], want[32], back[32];
+        DWORD w3 = 3000;
+        if (!SystemFunction036(ns, sizeof ns)) return;
+        memcpy(reply, ns, 16);
+        make_proof('S', got + 4, ns, reply + 16);
+        setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, (const char *)&w3, sizeof w3);
+        if (!send_all(s, reply, sizeof reply) || !recv_all(s, back, sizeof back)) return;
+        make_proof('C', got + 4, ns, want);
+        for (i = 0; i < sizeof want; i++) diff |= back[i] ^ want[i];
+        if (diff) return;
+    } else {
+        for (i = 0; i < sizeof token; i++) diff |= got[i] ^ token[i];  /* ancien client : cle brute, temps constant */
+        if (diff) return;
+    }
     wait = 0;
     setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, (const char *)&wait, sizeof wait);
     buf = (char *)malloc(MAX_IO);

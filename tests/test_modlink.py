@@ -21,6 +21,7 @@ class FakeMod:
         self.calls, self.allocs, self.freed, self.next_alloc = [], [], [], BASE + 0x100000
         self.call_result, self.call_ok = 42, 1
         self.version, self.scans = 2, []
+        self.hellos, self.knows_key = [], True       # knows_key None : ancien mod (cle brute seulement)
         self.ls = socket.socket()
         self.ls.bind(("127.0.0.1", 0))
         self.ls.listen(2)
@@ -34,7 +35,15 @@ class FakeMod:
             except OSError:
                 return
             try:
-                if ml._recv(s, 16) == TOKEN:
+                first = ml._recv(s, 16)
+                self.hellos.append(first)
+                if first[:4] == ml.HELLO and self.knows_key is not None:        # poignee de main a preuve mutuelle
+                    ns = bytes(range(100, 116))
+                    key = TOKEN if self.knows_key else bytes(16)
+                    s.sendall(ns + ml.proof(key, b"S", first[4:], ns))
+                    if ml._recv(s, 32) == ml.proof(TOKEN, b"C", first[4:], ns):
+                        self.serve(s)
+                elif first == TOKEN:
                     self.serve(s)
             except (OSError, ConnectionError):
                 pass
@@ -241,35 +250,52 @@ def test_search_with_too_many_results_falls_back_to_the_full_read():
         mem.close()
 
 
-def test_client_looks_for_the_mod_on_the_port_it_wrote(tmp_path):
-    # vu en jeu : Windows avait reserve la plage 38257-38356 au demarrage, le mod ne pouvait plus ouvrir 38291 et
-    # n'ecoutait plus. Il prend maintenant un autre port et l'ecrit dans mod_port a cote de sa cle.
+def test_mod_port_file_gives_the_only_port_and_asks_for_the_proof(tmp_path):
+    # vu en jeu : Windows avait reserve la plage 38257-38356, le mod ne pouvait plus ouvrir 38291 et n'ecoutait
+    # plus. Il prend un autre port et l'ecrit dans mod_port. Revue de securite : on ne retombe JAMAIS sur un autre
+    # port que celui annonce, et ce port doit prouver qu'il connait la cle.
     d = tmp_path / "NierAutomataAP"
     d.mkdir()
     env = {"LOCALAPPDATA": str(tmp_path)}
-    assert ml.mod_ports(env, tmp_path) == [ml.DEFAULT_PORT]                       # pas de fichier : port habituel
+    assert ml.mod_endpoints(env, tmp_path) == [(ml.DEFAULT_PORT, False)]          # ancien mod : pas de fichier
     (d / "mod_port").write_text("27491")
-    assert ml.mod_ports(env, tmp_path) == [27491, ml.DEFAULT_PORT]                # d'abord celui du mod
+    assert ml.mod_endpoints(env, tmp_path) == [(27491, True)]
     (d / "mod_port").write_text("pas un port")
-    assert ml.mod_ports(env, tmp_path) == [ml.DEFAULT_PORT]
-    assert ml.mod_ports({"LOCALAPPDATA": str(tmp_path), "NIER_AP_MOD_PORT": "4000"}, tmp_path) == [4000]
+    assert ml.mod_endpoints(env, tmp_path) == [(ml.DEFAULT_PORT, False)]
+    (d / "mod_port").write_text("27491")
+    assert ml.mod_endpoints(dict(env, NIER_AP_MOD_PORT="4000"), tmp_path) == [(4000, True)]
 
 
-def test_attach_tries_the_written_port_then_the_usual_one(tmp_path, monkeypatch):
-    mod = FakeMod()
+def _profile(tmp_path, monkeypatch, port):
     d = tmp_path / "NierAutomataAP"
     d.mkdir()
     (d / "mod_token").write_bytes(TOKEN)
-    (d / "mod_port").write_text("1")                                               # port mort (ancien lancement)
+    (d / "mod_port").write_text(str(port))
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
     monkeypatch.delenv("NIER_AP_MOD_PORT", raising=False)
     monkeypatch.delenv("NIER_AP_MOD_TOKEN_FILE", raising=False)
-    monkeypatch.setattr(ml, "DEFAULT_PORT", mod.port)
+
+
+def test_attach_with_mutual_proof_never_sends_the_key(tmp_path, monkeypatch):
+    mod = FakeMod()
+    _profile(tmp_path, monkeypatch, mod.port)
     mem = ml.ModMemory.attach()
     assert mem is not None and mem.pid == 4242
     mem.close()
-    (d / "mod_port").write_text(str(mod.port))
-    monkeypatch.setattr(ml, "DEFAULT_PORT", 1)
-    mem = ml.ModMemory.attach()
-    assert mem is not None and mem.pid == 4242
-    mem.close()
+    assert len(mod.hellos) == 1 and mod.hellos[0][:4] == ml.HELLO and TOKEN not in mod.hellos[0]
+
+
+def test_a_program_squatting_the_mod_port_learns_nothing(tmp_path, monkeypatch):
+    # un autre programme a pris le port annonce (ancien fichier mod_port) : il ne connait pas la cle
+    squatter = FakeMod()
+    squatter.knows_key = False
+    _profile(tmp_path, monkeypatch, squatter.port)
+    assert ml.ModMemory.attach() is None
+    assert squatter.hellos and all(TOKEN not in h for h in squatter.hellos)
+
+
+def test_no_fallback_to_the_usual_port_when_the_mod_announced_one(tmp_path, monkeypatch):
+    listener = FakeMod()                                   # ecoute sur le "port habituel", accepterait la cle brute
+    _profile(tmp_path, monkeypatch, 1)                     # le mod a annonce un autre port, ou rien ne repond
+    monkeypatch.setattr(ml, "DEFAULT_PORT", listener.port)
+    assert ml.ModMemory.attach() is None and listener.hellos == []
