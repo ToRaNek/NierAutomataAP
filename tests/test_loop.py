@@ -368,12 +368,21 @@ def test_pod_program_found_in_the_game_is_a_check_and_is_taken_back():
     r2 = tick(g, s, ["R020: Mirage"], tr)
     assert locs[program_location(1)] not in r1.locations and locs[program_location(1)] in r2.locations
     assert g.programs == {2001, 2002}                     # laser de depart + programme AP ; l'autre est repris
-    for pid in (2010, 2011):                              # au-dela du nombre de checks : repris, sans check
+    # retour d'un testeur (boutique : 3 programmes "epuise") : au-dela du nombre de checks, un programme achete
+    # etait repris sans rien en echange. Il est maintenant laisse au joueur, comme les armes.
+    for pid in (2010, 2011):
         g.programs.add(pid)
         tick(g, s, ["R020: Mirage"], tr)
         r = tick(g, s, ["R020: Mirage"], tr)
     assert s.programs_found == 2 and locs[program_location(2)] in s.sent_locations
-    assert g.programs == {2001, 2002}
+    assert g.programs == {2001, 2002, 2011}               # 2010 = 2e check, repris ; 2011 = garde
+    for _ in range(3):
+        tick(g, s, ["R020: Mirage"], tr)
+    assert g.programs == {2001, 2002, 2011}
+    g.programs.add(2009)                                  # deja repris une fois (rechargement) : repris encore
+    tick(g, s, ["R020: Mirage"], tr)
+    tick(g, s, ["R020: Mirage"], tr)
+    assert g.programs == {2001, 2002, 2011} and s.programs_found == 2
 
 
 ROUTE_B_START = "00_00_B_RobotM_Pro_RobotBrother"

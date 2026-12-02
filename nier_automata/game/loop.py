@@ -142,6 +142,10 @@ def tick(game, state: ClientState, received: list[str], trackers: Trackers) -> T
     max_programs = getattr(scope, "program_checks", 0)
     if max_programs and hasattr(game, "owned_programs") and hasattr(game, "remove_program"):
         natural = (game.owned_programs() & set(POD_PROGRAMS.values())) - state.ap_programs
+        # tous les checks envoyes : un programme encore jamais repris est laisse au joueur (comme les armes),
+        # sinon un achat en boutique serait perdu sans rien en echange
+        if state.programs_found >= max_programs:
+            natural &= state.found_program_ids
         confirmed = sorted(natural & trackers.programs_pending)      # vu deux tours de suite
         trackers.programs_pending = natural
         if confirmed:
