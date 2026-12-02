@@ -30,10 +30,31 @@ STEAM_APP_ID = "524220"
 
 
 def mod_port() -> int:
+    return mod_ports()[0]
+
+
+def mod_ports(env=None, home: Optional[Path] = None) -> list:
+    """Ports ou chercher le mod, dans l'ordre. NIER_AP_MOD_PORT s'il est donne (seul) ; sinon le port que le mod
+    a ecrit dans le fichier mod_port a cote de sa cle (il en change quand Windows a reserve le port habituel :
+    vu en jeu, le mod n'ecoutait plus du tout), puis le port habituel."""
+    env = os.environ if env is None else env
     try:
-        return int(os.environ.get("NIER_AP_MOD_PORT", "") or DEFAULT_PORT)
+        forced = int(env.get("NIER_AP_MOD_PORT", "") or 0)
     except ValueError:
-        return DEFAULT_PORT
+        forced = 0
+    if forced:
+        return [forced]
+    out = []
+    for f in token_files(env, home):
+        try:
+            port = int(f.with_name("mod_port").read_text(encoding="ascii").strip())
+        except (OSError, ValueError):
+            continue
+        if 0 < port < 65536 and port not in out:
+            out.append(port)
+    if DEFAULT_PORT not in out:
+        out.append(DEFAULT_PORT)
+    return out
 
 
 def token_files(env=None, home: Optional[Path] = None) -> list:
@@ -145,9 +166,14 @@ class ModMemory:
         token = token if token is not None else read_token()
         if token is None or len(token) != TOKEN_SIZE:
             return None
-        try:
-            s = socket.create_connection(("127.0.0.1", port or mod_port()), timeout=timeout)
-        except OSError:
+        s = None
+        for candidate in ([port] if port else mod_ports()):
+            try:
+                s = socket.create_connection(("127.0.0.1", candidate), timeout=timeout)
+                break
+            except OSError:
+                continue
+        if s is None:
             return None
         try:
             s.settimeout(30)

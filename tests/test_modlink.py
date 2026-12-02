@@ -239,3 +239,37 @@ def test_search_with_too_many_results_falls_back_to_the_full_read():
         assert len(notify._scan(mem, [b"AB"])[b"AB"]) == ml.SCAN_MAX_RESULTS + 10
     finally:
         mem.close()
+
+
+def test_client_looks_for_the_mod_on_the_port_it_wrote(tmp_path):
+    # vu en jeu : Windows avait reserve la plage 38257-38356 au demarrage, le mod ne pouvait plus ouvrir 38291 et
+    # n'ecoutait plus. Il prend maintenant un autre port et l'ecrit dans mod_port a cote de sa cle.
+    d = tmp_path / "NierAutomataAP"
+    d.mkdir()
+    env = {"LOCALAPPDATA": str(tmp_path)}
+    assert ml.mod_ports(env, tmp_path) == [ml.DEFAULT_PORT]                       # pas de fichier : port habituel
+    (d / "mod_port").write_text("27491")
+    assert ml.mod_ports(env, tmp_path) == [27491, ml.DEFAULT_PORT]                # d'abord celui du mod
+    (d / "mod_port").write_text("pas un port")
+    assert ml.mod_ports(env, tmp_path) == [ml.DEFAULT_PORT]
+    assert ml.mod_ports({"LOCALAPPDATA": str(tmp_path), "NIER_AP_MOD_PORT": "4000"}, tmp_path) == [4000]
+
+
+def test_attach_tries_the_written_port_then_the_usual_one(tmp_path, monkeypatch):
+    mod = FakeMod()
+    d = tmp_path / "NierAutomataAP"
+    d.mkdir()
+    (d / "mod_token").write_bytes(TOKEN)
+    (d / "mod_port").write_text("1")                                               # port mort (ancien lancement)
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    monkeypatch.delenv("NIER_AP_MOD_PORT", raising=False)
+    monkeypatch.delenv("NIER_AP_MOD_TOKEN_FILE", raising=False)
+    monkeypatch.setattr(ml, "DEFAULT_PORT", mod.port)
+    mem = ml.ModMemory.attach()
+    assert mem is not None and mem.pid == 4242
+    mem.close()
+    (d / "mod_port").write_text(str(mod.port))
+    monkeypatch.setattr(ml, "DEFAULT_PORT", 1)
+    mem = ml.ModMemory.attach()
+    assert mem is not None and mem.pid == 4242
+    mem.close()

@@ -18,6 +18,12 @@ from typing import Optional
 from ..data.phases import MENU_PHASES, is_prologue, phase_code
 
 
+# L'AP Item est pose presque SUR le point de collecte du jeu. A 1,5 m a cote (avant), il tombait souvent dans le
+# decor (caisse, rocher, hors de la zone jouable) et ne pouvait pas etre ramasse : signale par un testeur. Le point
+# de collecte lui-meme est toujours atteignable ; 0,3 m suffit pour ne pas se confondre avec l'objet du jeu.
+SPOT_OFFSET = 0.3
+
+
 def spawn_allowed(phase: str) -> bool:
     return bool(phase) and phase not in MENU_PHASES and not is_prologue(phase) and "STG" not in phase
 from .state import ClientState

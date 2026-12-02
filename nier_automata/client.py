@@ -26,7 +26,7 @@ from .game import i18n
 
 LOC_IDS = location_name_to_id()
 # AP Items : a cote (1,5 m) des points de collecte du jeu retenus dans la base
-AP_SPOTS = [(p["region"], p["pos"][0] + 1.5, p["pos"][1], p["pos"][2]) for p in db.PICKUPS]
+AP_SPOTS = [(p["region"], p["pos"][0] + apit.SPOT_OFFSET, p["pos"][1], p["pos"][2]) for p in db.PICKUPS]
 from .data.items_data import FILLER_ITEMS
 from .game.abilities import AbilityLock
 from .game.arealock import AreaLock, area_lock_active

@@ -35,7 +35,7 @@
 #include <string.h>
 #include "overlay.h"
 
-#define MOD_VERSION 8
+#define MOD_VERSION 9
 #define DEFAULT_PORT 38291
 #define MAX_IO (16 * 1024 * 1024)
 
@@ -75,24 +75,36 @@ static DWORD WINAPI call_thread(LPVOID arg) {
     return 0;
 }
 
-/* tire la cle et l'ecrit dans le profil de l'utilisateur ; 0 si impossible (alors le mod n'ecoute pas) */
-static int make_token(void) {
+/* ecrit un fichier dans %LOCALAPPDATA%\\NierAutomataAP (profil de l'utilisateur) ; 0 si impossible */
+static int write_profile_file(const char *name, const void *data, DWORD len) {
     char dir[MAX_PATH], path[MAX_PATH + 32];
     HANDLE f;
     DWORD put = 0;
     DWORD n = GetEnvironmentVariableA("LOCALAPPDATA", dir, sizeof dir);
     if (!n || n >= sizeof dir - 32) return 0;
-    if (!SystemFunction036(token, sizeof token)) return 0;
     lstrcatA(dir, "\\NierAutomataAP");
     CreateDirectoryA(dir, NULL);
     lstrcpyA(path, dir);
-    lstrcatA(path, "\\mod_token");
+    lstrcatA(path, "\\");
+    lstrcatA(path, name);
     f = CreateFileA(path, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
     if (f == INVALID_HANDLE_VALUE) return 0;
-    WriteFile(f, token, sizeof token, &put, NULL);
+    WriteFile(f, data, len, &put, NULL);
     CloseHandle(f);
-    return put == sizeof token;
+    return put == len;
 }
+
+/* tire la cle et l'ecrit dans le profil de l'utilisateur ; 0 si impossible (alors le mod n'ecoute pas) */
+static int make_token(void) {
+    if (!SystemFunction036(token, sizeof token)) return 0;
+    return write_profile_file("mod_token", token, sizeof token);
+}
+
+/* Ports essayes dans l'ordre. Windows reserve des plages de 100 ports au demarrage (Hyper-V, WSL, Docker) et
+   elles changent d'un demarrage a l'autre : vu sur la machine de developpement, 38291 etait reserve un jour sur
+   deux et le mod n'ecoutait plus, sans aucun message. Le port obtenu est ecrit dans le fichier mod_port, que le
+   client lit ; 0 en dernier = n'importe quel port libre. */
+static const int FALLBACK_PORTS[] = {DEFAULT_PORT, 27491, 19391, 46291, 11391, 8391, 54391, 61391, 0};
 
 #define SCAN_MAX_PATTERN 1024
 #define SCAN_MAX_RESULTS 4096
@@ -260,10 +272,11 @@ static DWORD WINAPI server_thread(LPVOID unused) {
     WSADATA w;
     SOCKET ls;
     struct sockaddr_in a;
-    char env[16];
-    int port = DEFAULT_PORT, yes = 1;
+    char env[16], text[16];
+    int port = DEFAULT_PORT, yes = 1, forced = 0, bound = 0, alen;
+    size_t i;
     (void)unused;
-    if (GetEnvironmentVariableA("NIER_AP_MOD_PORT", env, sizeof env) > 0 && atoi(env) > 0) port = atoi(env);
+    if (GetEnvironmentVariableA("NIER_AP_MOD_PORT", env, sizeof env) > 0 && atoi(env) > 0) { port = atoi(env); forced = 1; }
     if (WSAStartup(MAKEWORD(2, 2), &w)) return 0;
     ls = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
     if (ls == INVALID_SOCKET) return 0;
@@ -271,9 +284,21 @@ static DWORD WINAPI server_thread(LPVOID unused) {
     setsockopt(ls, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, (const char *)&yes, sizeof yes);
     memset(&a, 0, sizeof a);
     a.sin_family = AF_INET;
-    a.sin_port = htons((u_short)port);
     a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);        /* jamais ouvert au reseau */
-    if (bind(ls, (struct sockaddr *)&a, sizeof a) || listen(ls, 2)) { closesocket(ls); return 0; }
+    if (forced) {
+        a.sin_port = htons((u_short)port);
+        bound = bind(ls, (struct sockaddr *)&a, sizeof a) == 0;
+    } else {
+        for (i = 0; i < sizeof FALLBACK_PORTS / sizeof FALLBACK_PORTS[0] && !bound; i++) {
+            a.sin_port = htons((u_short)FALLBACK_PORTS[i]);
+            bound = bind(ls, (struct sockaddr *)&a, sizeof a) == 0;
+        }
+    }
+    if (!bound || listen(ls, 2)) { closesocket(ls); return 0; }
+    alen = sizeof a;
+    if (getsockname(ls, (struct sockaddr *)&a, &alen)) { closesocket(ls); return 0; }
+    wsprintfA(text, "%d", (int)ntohs(a.sin_port));
+    write_profile_file("mod_port", text, (DWORD)lstrlenA(text));
     /* La cle n'est ecrite qu'une fois le port obtenu : si un autre programme occupe le port, aucune nouvelle cle
        n'existe et celle du lancement precedent ne lui sert a rien. */
     token_ready = make_token();

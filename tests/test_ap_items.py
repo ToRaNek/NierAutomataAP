@@ -154,3 +154,12 @@ def test_old_marker_does_not_confirm_a_later_unload():
     p.update(gone=[], marker=True, now=0.0)
     assert p.update(gone=[7], marker=False, now=20.0) == ([], [])
     assert p.update(gone=[], marker=False, now=27.0) == ([], [7])
+
+
+def test_ap_items_are_placed_on_the_game_collection_point():
+    # un testeur : la plupart des AP Items etaient hors de la zone jouable (dans une caisse, un rocher)
+    from pathlib import Path
+    from nier_automata.game import ap_items as apit
+    assert 0 < apit.SPOT_OFFSET <= 0.5
+    src = (Path(apit.__file__).parent.parent / "client.py").read_text(encoding="utf-8")
+    assert 'p["pos"][0] + apit.SPOT_OFFSET' in src and '+ 1.5, p["pos"][1]' not in src      # le client s'en sert

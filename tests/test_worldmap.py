@@ -86,3 +86,11 @@ def test_one_map_image_per_layer():
         r, g, b = surface.getpixel((int(px), int(py)))
         orange += r > b + 40
     assert orange == 0
+
+
+def test_hint_for_a_check_already_done_is_no_longer_drawn():
+    # un testeur : "found hints stay visible on the map, which can be misleading"
+    c0, c1 = db.CHESTS[0], db.CHESTS[1]
+    hints = [("Grappin", "Niicotine", c1["name"]), ("Epee", "Bob", c0["name"])]
+    marks = wm.markers(hints, remaining={c0["name"]}, player=None)              # c1 est deja ouvert
+    assert [(m.kind, m.label) for m in marks] == [("hint", f"Epee (Bob) - {c0['name']}")]

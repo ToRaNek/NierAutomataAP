@@ -54,8 +54,8 @@ def markers(hints, remaining, player: Optional[tuple], layer: str = "all") -> li
     out, hinted = [], set()
     for item, who, where in hints:
         pos = db.location_position(where)
-        if pos is None or where in hinted or not shown(where):
-            continue
+        if pos is None or where in hinted or not shown(where) or where not in remaining:
+            continue                         # check deja fait : l'indice ne sert plus (signale par un testeur)
         hinted.add(where)
         out.append(Marker("hint", pos[0], pos[2], f"{item} ({who}) - {where}"))
     checks = []
