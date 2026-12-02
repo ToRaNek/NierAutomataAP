@@ -80,7 +80,7 @@ Chaque check porte le nom de son lieu : un indice dit donc ou aller.
 Tous les comptes sont ceux des **reglages par defaut**, une colonne par objectif (`goal`). Ils viennent de
 `python tools/count_checks.py` (meme calcul que le generateur) et ont ete compares a une vraie partie generee :
 492 checks comptes pour `ending_e`, 493 emplacements dans le spoiler, celui en plus etant
-l'objectif lui-meme.
+l'objectif lui-meme (comparaison faite avant l'ajout du dernier coffre ; les tableaux ci-dessous le comptent).
 La colonne `story_progress` est son reglage par defaut : route A jusqu'au chapitre 4 (`story_route`,
 `story_chapter`).
 
@@ -88,7 +88,7 @@ La colonne `story_progress` est son reglage par defaut : route A jusqu'au chapit
 | | `story_progress` | `ending_a` | `ending_b` | `ending_cd` | `ending_e` |
 |---|---:|---:|---:|---:|---:|
 | Chapitres d'histoire | 15 | 37 | 74 | 109 | 109 |
-| Coffres | 51 | 141 | 182 | 190 | 190 |
+| Coffres | 51 | 142 | 183 | 191 | 191 |
 | AP Items | 31 | 63 | 63 | 75 | 75 |
 | Points d'acces | 9 | 17 | 17 | 17 | 17 |
 | Quetes annexes | 8 | 39 | 50 | 60 | 60 |
@@ -97,8 +97,8 @@ La colonne `story_progress` est son reglage par defaut : route A jusqu'au chapit
 | Cases de boutique | 2 | 6 | 6 | 6 | 6 |
 | Armes trouvees | 8 | 8 | 8 | 8 | 8 |
 | Programmes de Pod trouves | 4 | 4 | 4 | 4 | 4 |
-| **Total** | **137** | **334** | **424** | **490** | **492** |
-| dont jamais d'objet important | 31 | 110 | 128 | 163 | 163 |
+| **Total** | **137** | **335** | **425** | **491** | **493** |
+| dont jamais d'objet important | 31 | 111 | 129 | 164 | 164 |
 
 - **Jamais d'objet important** : les checks que tu peux rater ou ne jamais trouver (voir *Objectifs et logique*).
   Ils ne recoivent que des soins, des bonus, de l'argent ou des pieges : une seed n'en depend jamais.
@@ -112,8 +112,8 @@ Checks facultatifs, desactives par defaut, tous "jamais importants" :
 - `gag_ending_checks` : +21 avec `ending_e` (les fins gag F a Z des routes que tu joues).
 - `item_checks` : +71 (premier ramassage de chaque materiau).
 
-Avec ces trois-la et `ending_e` : **625 checks**. Avec en plus tous les reglages au plus haut (8 AP Items par
-zone, niveaux jusqu'a 50, 30 armes trouvees, 16 programmes de Pod trouves, 3 cases par boutique) : **791 checks**.
+Avec ces trois-la et `ending_e` : **626 checks**. Avec en plus tous les reglages au plus haut (8 AP Items par
+zone, niveaux jusqu'a 50, 30 armes trouvees, 16 programmes de Pod trouves, 3 cases par boutique) : **792 checks**.
 
 ### Combien de verrous de progression
 Un verrou est un objet qu'il faut recevoir avant que le jeu te laisse continuer.
@@ -141,8 +141,8 @@ Il y a exactement un objet par check.
 | Capacites | 3 | 3 | 3 | 3 | 3 |
 | Verrous de progression (tableau ci-dessus) | 2 | 4 | 14 | 24 | 24 |
 | Programmes de Pod | 16 | 16 | 16 | 16 | 16 |
-| Soins, bonus, argent et pieges | 79 | 274 | 354 | 410 | 412 |
-| **Total (un par check)** | **137** | **334** | **424** | **490** | **492** |
+| Soins, bonus, argent et pieges | 79 | 275 | 355 | 411 | 413 |
+| **Total (un par check)** | **137** | **335** | **425** | **491** | **493** |
 
 - **Armes** : les 37 armes que tu n'as pas au depart. Ce sont des objets de progression : les chapitres suivants
   en attendent davantage.

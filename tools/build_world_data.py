@@ -188,7 +188,10 @@ def main():
         if not c["box"].get("contents"):
             # sans contenu : doublon d'un coffre voisin ou caisse de quete (verifie en jeu : absents), SAUF ceux
             # retrouves en jeu le 2026-11-30 (un testeur a ouvert deux coffres de l'usine qui ne comptaient pas)
-            late = any(math.dist(c["position"], q) < 1.0 for q in present_without_contents)
+            # rang d'ajout : les 8 premiers (2026-11-30) ensemble, puis un rang par coffre ajoute ensuite, pour
+            # que chaque ajout aille tout au bout de la liste sans deplacer les precedents
+            late = next((max(1, k - 6) for k, q in enumerate(present_without_contents)
+                         if math.dist(c["position"], q) < 1.0), 0)
             if not late:
                 skipped["sans contenu (doublon / caisse de quete)"] += 1
                 continue
@@ -228,7 +231,7 @@ def main():
     # presence constatee en jeu : un coffre non retrouve ne recoit jamais d'objet important
     seen = {tuple(p) for p in load("ingame_verified.json")["chests_present"]}
     for c in chests:
-        c["verified"] = tuple(c["pos"]) in seen or c["_late"]
+        c["verified"] = tuple(c["pos"]) in seen or bool(c["_late"])
         c["excluded"] = bool(c["excluded"] or not c["verified"])
     # Les coffres ajoutes apres coup vont EN FIN de liste, numerotes a la suite de leur zone : l'identifiant d'un
     # emplacement est son rang dans la liste, et les noms / identifiants des parties en cours ne doivent pas bouger.

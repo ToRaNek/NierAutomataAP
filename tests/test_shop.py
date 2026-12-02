@@ -287,3 +287,16 @@ def test_weapon_shop_names_cover_every_weapon():
     assert set(WEAPON_SHOP_NAMES.values()) == set(WEAPONS.values())
     assert WEAPON_SHOP_NAMES["weapon_beastbain"] == WEAPONS["Beastbane"]
     assert WEAPON_SHOP_NAMES["weapon_beastlord"] == WEAPONS["Beastlord"]
+
+
+def test_pod_programs_have_a_shop_name_each_and_found_ones_are_hidden():
+    # retour d'un testeur : un programme de Pod achete (check envoye, programme repris) redevenait achetable a
+    # chaque retour dans la boutique. Il est retire de la vente comme les armes.
+    import json, pathlib
+    from nier_automata.data.items_data import POD_PROGRAMS, POD_PROGRAM_SHOP_NAMES
+    doc = json.loads((pathlib.Path(__file__).parent.parent / "docs/research/pod_programs.json").read_text("utf-8"))
+    by_name = {p["internal_name"]: p["unique_id"] for p in doc["programs"]}
+    assert set(POD_PROGRAM_SHOP_NAMES.values()) == set(POD_PROGRAMS.values())
+    assert all(by_name[n] == i for n, i in POD_PROGRAM_SHOP_NAMES.items())
+    src = (pathlib.Path(__file__).parent.parent / "nier_automata/client.py").read_text("utf-8")
+    assert "POD_PROGRAM_SHOP_NAMES.items() if i in programs" in src

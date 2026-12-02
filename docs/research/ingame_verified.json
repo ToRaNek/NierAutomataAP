@@ -1377,7 +1377,12 @@
    580.2,
    -71.1,
    763.6
+  ],
+  [
+   109.9,
+   20.0,
+   514.8
   ]
  ],
- "_source_chests_without_contents": "objet coffre (0xf2014..16) lu en memoire a la position, par saut de phase et teleportation, le 2026-11-30 ; 24 autres positions sans contenu verifiees absentes"
+ "_source_chests_without_contents": "objet coffre (0xf2014..16) lu en memoire a la position, par saut de phase et teleportation, le 2026-11-30 ; 24 autres positions sans contenu verifiees absentes ; (109.9, 20.0, 514.8) ajoute le 2026-12-02 : coffre sur la carcasse du Goliath de la ville (signale par un testeur), objet 0xf2014 lu en memoire a la phase 0x200 / 30_AB_Pascal_Village"
 }

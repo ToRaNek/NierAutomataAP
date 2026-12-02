@@ -222,11 +222,15 @@ def test_camp_warehouse_is_not_reachable_before_chapter_05():
 def test_chests_found_later_are_appended_so_existing_ids_do_not_move():
     # 8 coffres "sans contenu" dans les fichiers mais bien presents en jeu (deux signales par un testeur a l'usine)
     from nier_automata.data import worlddb as db
-    assert len(db.CHESTS) == 190 and len(db.PICKUPS) == 174
+    assert len(db.CHESTS) == 191 and len(db.PICKUPS) == 174
     assert db.CHESTS[0]["name"] == "Chest: Abandoned Factory #1"
     assert db.CHESTS[181]["name"] == "Chest: Pascal's Village #5" or db.CHESTS[181]["name"].startswith("Chest: ")
-    assert [c["name"] for c in db.CHESTS[182:]] == [
+    assert [c["name"] for c in db.CHESTS[182:190]] == [
         "Chest: Abandoned Factory #12", "Chest: Abandoned Factory #13", "Chest: Abandoned Factory #14",
         "Chest: Amusement Park: Theater #2", "Chest: Flooded City #7", "Chest: Forest Zone #14",
         "Chest: Forest Zone #15", "Chest: Forest Zone: Meat Box #1"]
-    assert len({c["name"] for c in db.CHESTS}) == 190
+    assert len({c["name"] for c in db.CHESTS}) == 191
+    # coffre sur la carcasse du Goliath de la ville (signale par un testeur, vu en jeu le 2026-12-02) : ajoute
+    # tout au bout, apres le cratere, jamais d'objet important (acces en hauteur non verifie)
+    g = db.CHESTS[190]
+    assert g["name"] == "Chest: City Ruins #31" and g["region"] == "A05" and g["excluded"] and g["verified"]

@@ -75,14 +75,15 @@ Everything is named after where it is, so a hint tells you where to go.
 ## Numbers
 All counts are for the **default settings**, one column per `goal`. They come from `python tools/count_checks.py`
 (same computation as the generator) and were compared with a real generated game: 492 checks counted for
-`ending_e`, 493 locations in the spoiler, the extra one being the goal itself.
+`ending_e`, 493 locations in the spoiler, the extra one being the goal itself (comparison done before the
+last chest was added; the tables below include it).
 The `story_progress` column is its default: route A up to chapter 4 (`story_route`, `story_chapter`).
 
 ### How many checks
 | | `story_progress` | `ending_a` | `ending_b` | `ending_cd` | `ending_e` |
 |---|---:|---:|---:|---:|---:|
 | Story chapters | 15 | 37 | 74 | 109 | 109 |
-| Chests | 51 | 141 | 182 | 190 | 190 |
+| Chests | 51 | 142 | 183 | 191 | 191 |
 | AP Items | 31 | 63 | 63 | 75 | 75 |
 | Access points | 9 | 17 | 17 | 17 | 17 |
 | Side quests | 8 | 39 | 50 | 60 | 60 |
@@ -91,8 +92,8 @@ The `story_progress` column is its default: route A up to chapter 4 (`story_rout
 | Shop slots | 2 | 6 | 6 | 6 | 6 |
 | Weapons found | 8 | 8 | 8 | 8 | 8 |
 | Pod programs found | 4 | 4 | 4 | 4 | 4 |
-| **Total** | **137** | **334** | **424** | **490** | **492** |
-| of which never hold an important item | 31 | 110 | 128 | 163 | 163 |
+| **Total** | **137** | **335** | **425** | **491** | **493** |
+| of which never hold an important item | 31 | 111 | 129 | 164 | 164 |
 
 - **Never hold an important item**: checks you can miss or may never find (see *Goals and logic*). They only
   receive recovery items, boosts, money or traps, so a seed never depends on them.
@@ -106,8 +107,8 @@ Optional checks, off by default, all of them "never important":
 - `gag_ending_checks`: +21 with `ending_e` (the joke endings F to Z of the routes you play).
 - `item_checks`: +71 (first pickup of each material).
 
-With these three on and `ending_e`: **625 checks**. With every setting at its highest as well (8 AP Items per
-area, levels up to 50, 30 weapons found, 16 Pod programs found, 3 slots per shop): **791 checks**.
+With these three on and `ending_e`: **626 checks**. With every setting at its highest as well (8 AP Items per
+area, levels up to 50, 30 weapons found, 16 Pod programs found, 3 slots per shop): **792 checks**.
 
 ### How many progression locks
 A lock is an item you must receive before the game lets you go on.
@@ -135,8 +136,8 @@ There is exactly one item per check.
 | Abilities | 3 | 3 | 3 | 3 | 3 |
 | Progression locks (table above) | 2 | 4 | 14 | 24 | 24 |
 | Pod programs | 16 | 16 | 16 | 16 | 16 |
-| Recovery items, boosts, money and traps | 79 | 274 | 354 | 410 | 412 |
-| **Total (one per check)** | **137** | **334** | **424** | **490** | **492** |
+| Recovery items, boosts, money and traps | 79 | 275 | 355 | 411 | 413 |
+| **Total (one per check)** | **137** | **335** | **425** | **491** | **493** |
 
 - **Weapons**: the 37 weapons you do not start with. They are progression items: later chapters expect more of
   them.

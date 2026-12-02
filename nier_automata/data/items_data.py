@@ -28,6 +28,16 @@ POD_PROGRAMS: dict[str, int] = {
     "A140: Gravity": 2019, "A150: Volt": 2021, "A160: Missile": 2022, "A170: Scanner": 2024,
 }
 
+# Nom du programme dans la table des magasins (ShopInfoTable, magasin shop_Upgrade) -> identifiant
+# (docs/research/pod_programs.json).
+POD_PROGRAM_SHOP_NAMES: dict[str, int] = {
+    "skill_act_illusion": 2002, "skill_act_hand": 2003, "skill_act_dance": 2004, "skill_act_execution": 2005,
+    "skill_act_gluttony": 2006, "skill_act_barrier": 2007, "skill_act_lash": 2008, "skill_act_wire": 2009,
+    "skill_act_fixedBattery": 2010, "skill_act_slowBomb": 2011, "skill_act_repair": 2012,
+    "skill_act_smallBomb": 2015, "skill_act_gravityBomb": 2019, "skill_act_hold": 2021, "skill_act_ride": 2022,
+    "skill_act_sonar": 2024,
+}
+
 # Argent recu (ajoute aux fonds, adresse "funds").
 FUNDS_ITEMS: dict[str, int] = {"500 G": 500, "1000 G": 1000, "2000 G": 2000}
 
