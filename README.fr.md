@@ -88,8 +88,8 @@ La colonne `story_progress` est son reglage par defaut : route A jusqu'au chapit
 | | `story_progress` | `ending_a` | `ending_b` | `ending_cd` | `ending_e` |
 |---|---:|---:|---:|---:|---:|
 | Chapitres d'histoire | 15 | 37 | 74 | 109 | 109 |
-| Coffres | 51 | 142 | 183 | 191 | 191 |
-| AP Items | 31 | 63 | 63 | 75 | 75 |
+| Coffres | 50 | 142 | 183 | 191 | 191 |
+| AP Items | 26 | 63 | 63 | 75 | 75 |
 | Points d'acces | 9 | 17 | 17 | 17 | 17 |
 | Quetes annexes | 8 | 39 | 50 | 60 | 60 |
 | Fins principales | 0 | 0 | 1 | 2 | 4 |
@@ -97,7 +97,7 @@ La colonne `story_progress` est son reglage par defaut : route A jusqu'au chapit
 | Cases de boutique | 2 | 6 | 6 | 6 | 6 |
 | Armes trouvees | 8 | 8 | 8 | 8 | 8 |
 | Programmes de Pod trouves | 4 | 4 | 4 | 4 | 4 |
-| **Total** | **137** | **335** | **425** | **491** | **493** |
+| **Total** | **131** | **335** | **425** | **491** | **493** |
 | dont jamais d'objet important | 31 | 111 | 129 | 164 | 164 |
 
 - **Jamais d'objet important** : les checks que tu peux rater ou ne jamais trouver (voir *Objectifs et logique*).
@@ -141,8 +141,8 @@ Il y a exactement un objet par check.
 | Capacites | 3 | 3 | 3 | 3 | 3 |
 | Verrous de progression (tableau ci-dessus) | 2 | 4 | 14 | 24 | 24 |
 | Programmes de Pod | 16 | 16 | 16 | 16 | 16 |
-| Soins, bonus, argent et pieges | 79 | 275 | 355 | 411 | 413 |
-| **Total (un par check)** | **137** | **335** | **425** | **491** | **493** |
+| Soins, bonus, argent et pieges | 73 | 275 | 355 | 411 | 413 |
+| **Total (un par check)** | **131** | **335** | **425** | **491** | **493** |
 
 - **Armes** : les 37 armes que tu n'as pas au depart. Ce sont des objets de progression : les chapitres suivants
   en attendent davantage.

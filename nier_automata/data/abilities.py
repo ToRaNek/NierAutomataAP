@@ -46,3 +46,19 @@ ABILITY_PATCHES: dict[str, tuple[CodePatch, ...]] = {
         CodePatch(0x5292AE, bytes.fromhex("e81d53f7ff"), bytes.fromhex("31c00f1f00")),
     ),
 }
+
+
+# Le bloc de 30 octets en 0x47E47D decide a la fois de l'esquive au sol et de l'esquive aerienne : une variante
+# par combinaison (esquive au sol bloquee ?, esquive aerienne bloquee ?). Toutes testent [rbx+0x14A4] (1 au sol,
+# 0 en l'air), le drapeau que le jeu lit lui-meme a cet endroit ; "rien" = 0x47E6EB, "esquive" = 0x47E49B.
+# Avant, "Ground Evade" etait pose et retire par le client selon un etat "au sol" relu de temps en temps : un
+# speedrunner passait l'esquive au sol juste apres un Pod Spin ou un saut, avant que le blocage revienne.
+EVADE_BLOCK_RVA = 0x47E47D
+_AIR_DASH, = ABILITY_PATCHES["Air Dash"]
+EVADE_BLOCK: dict[tuple[bool, bool], bytes] = {
+    (False, False): _AIR_DASH.original,
+    (False, True): _AIR_DASH.locked,
+    # au sol -> rien ; esquive aerienne deja utilisee -> rien ; sinon la marquer utilisee (0 -> 1) puis esquive
+    (True, False): bytes.fromhex("3983a4140000" "0f8562020000" "3983980a0100" "0f8556020000" "ff83980a0100"),
+    (True, True): bytes.fromhex("e969020000") + b"\x90" * 25,              # jmp rien
+}

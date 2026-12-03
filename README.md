@@ -83,8 +83,8 @@ The `story_progress` column is its default: route A up to chapter 4 (`story_rout
 | | `story_progress` | `ending_a` | `ending_b` | `ending_cd` | `ending_e` |
 |---|---:|---:|---:|---:|---:|
 | Story chapters | 15 | 37 | 74 | 109 | 109 |
-| Chests | 51 | 142 | 183 | 191 | 191 |
-| AP Items | 31 | 63 | 63 | 75 | 75 |
+| Chests | 50 | 142 | 183 | 191 | 191 |
+| AP Items | 26 | 63 | 63 | 75 | 75 |
 | Access points | 9 | 17 | 17 | 17 | 17 |
 | Side quests | 8 | 39 | 50 | 60 | 60 |
 | Main endings | 0 | 0 | 1 | 2 | 4 |
@@ -92,7 +92,7 @@ The `story_progress` column is its default: route A up to chapter 4 (`story_rout
 | Shop slots | 2 | 6 | 6 | 6 | 6 |
 | Weapons found | 8 | 8 | 8 | 8 | 8 |
 | Pod programs found | 4 | 4 | 4 | 4 | 4 |
-| **Total** | **137** | **335** | **425** | **491** | **493** |
+| **Total** | **131** | **335** | **425** | **491** | **493** |
 | of which never hold an important item | 31 | 111 | 129 | 164 | 164 |
 
 - **Never hold an important item**: checks you can miss or may never find (see *Goals and logic*). They only
@@ -136,8 +136,8 @@ There is exactly one item per check.
 | Abilities | 3 | 3 | 3 | 3 | 3 |
 | Progression locks (table above) | 2 | 4 | 14 | 24 | 24 |
 | Pod programs | 16 | 16 | 16 | 16 | 16 |
-| Recovery items, boosts, money and traps | 79 | 275 | 355 | 411 | 413 |
-| **Total (one per check)** | **137** | **335** | **425** | **491** | **493** |
+| Recovery items, boosts, money and traps | 73 | 275 | 355 | 411 | 413 |
+| **Total (one per check)** | **131** | **335** | **425** | **491** | **493** |
 
 - **Weapons**: the 37 weapons you do not start with. They are progression items: later chapters expect more of
   them.

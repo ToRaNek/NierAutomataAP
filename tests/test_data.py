@@ -234,3 +234,17 @@ def test_chests_found_later_are_appended_so_existing_ids_do_not_move():
     # tout au bout, apres le cratere, jamais d'objet important (acces en hauteur non verifie)
     g = db.CHESTS[190]
     assert g["name"] == "Chest: City Ruins #31" and g["region"] == "A05" and g["excluded"] and g["verified"]
+
+
+def test_park_theater_is_not_reachable_before_its_boss():
+    # un speedrunner (objectif chapitre 4) : au moins 5 checks du theatre du parc impossibles a prendre avant le
+    # boss, et battre le boss finit la partie. Tout l'interieur du theatre compte maintenant pour le chapitre 05.
+    from nier_automata.data import worlddb as db
+    inside = [c for c in db.CHESTS + db.PICKUPS if "Theater" in c["name"]]
+    assert len(inside) == 9 and all(c["region"][0] == "C" or int(c["region"][1:]) >= 5 for c in inside)
+    by = {c["name"]: c["region"] for c in db.CHESTS + db.PICKUPS}
+    assert by["AP Item: Amusement Park: Theater #1"] == "A05" and by["Chest: Amusement Park: Theater #1"] == "A05"
+    assert by["AP Item: Amusement Park: Under the Theater #2"] == "A05"
+    assert by["Chest: Amusement Park: Under the Theater #1"] == "B05"
+    assert by["AP Item: Amusement Park: Attraction Square #1"] == "A04"        # dehors : inchange
+    assert by["Chest: Amusement Park: Main Square #1"] == "A04"

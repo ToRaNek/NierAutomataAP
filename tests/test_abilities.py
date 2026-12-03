@@ -71,27 +71,67 @@ def mem_with_evade():
     return m
 
 
-def test_ground_evade_locked_only_on_ground():
-    m = mem_with_evade()
+def block(m):
+    from nier_automata.data.abilities import EVADE_BLOCK, EVADE_BLOCK_RVA
+    cur = m.read(m.base + EVADE_BLOCK_RVA, 30)
+    return next(k for k, v in EVADE_BLOCK.items() if v == cur)
+
+
+def test_ground_evade_is_blocked_by_the_game_code_not_by_polling():
+    # un speedrunner : "With Ground Evade not available to me yet, I was able to Pod Spin and semi-consistently
+    # still be able to use Ground Evade after". Le client posait le blocage selon un etat "au sol" relu de temps en
+    # temps. Le bloc teste maintenant lui-meme [rbx+0x14A4] : l'etat lu par le client ne change plus rien.
+    from nier_automata.data.abilities import EVADE_BLOCK, EVADE_BLOCK_RVA
     ev, = ABILITY_PATCHES["Evade"]
-    lock = AbilityLock(m, randomized={"Ground Evade"})
-    lock.sync(received=set(), grounded=True)
-    assert m.read(m.base + ev.rva, 2) == ev.locked
-    lock.sync(received=set(), grounded=False)   # en l'air : l'esquive aerienne reste possible
-    assert m.read(m.base + ev.rva, 2) == ev.original
+    for grounded in (True, False, None):
+        m = mem_with_evade()
+        AbilityLock(m, randomized={"Ground Evade"}).sync(received=set(), grounded=grounded)
+        assert block(m) == (True, False) and m.read(m.base + ev.rva, 2) == ev.original
+    g = EVADE_BLOCK[(True, False)]
+    assert len(g) == 30 and {len(v) for v in EVADE_BLOCK.values()} == {30}
+    assert g[:6] == bytes.fromhex("3983a4140000")                                   # cmp [rbx+0x14A4], eax (= 0)
+    for at in (6, 18):                                                              # au sol / deja utilisee -> rien
+        assert g[at:at + 2] == b"\x0f\x85"
+        assert EVADE_BLOCK_RVA + at + 6 + int.from_bytes(g[at + 2:at + 6], "little") == 0x47E6EB
+    assert g[12:18] == bytes.fromhex("3983980a0100") and g[24:] == bytes.fromhex("ff83980a0100")   # inc = 0 -> 1
+    both = EVADE_BLOCK[(True, True)]
+    assert both[0] == 0xE9 and EVADE_BLOCK_RVA + 5 + int.from_bytes(both[1:5], "little") == 0x47E6EB
+    assert set(both[5:]) == {0x90}
+
+
+def test_ground_evade_and_air_dash_share_one_block():
+    m = mem_with_evade()
+    lock = AbilityLock(m, randomized={"Ground Evade", "Air Dash"})
+    lock.sync(received=set())
+    assert block(m) == (True, True)
+    lock.sync(received={"Air Dash"})
+    assert block(m) == (True, False)
+    lock.sync(received={"Ground Evade"})
+    assert block(m) == (False, True)
+    lock.sync(received={"Ground Evade", "Air Dash"})
+    assert block(m) == (False, False)
+    lock.sync(received=set())
+    lock.sync(received=set(), allowed=False)
+    assert block(m) == (False, False)
 
 
 def test_ground_evade_received_never_locked():
     m = mem_with_evade()
     ev, = ABILITY_PATCHES["Evade"]
     AbilityLock(m, randomized={"Ground Evade"}).sync(received={"Ground Evade"}, grounded=True)
-    assert m.read(m.base + ev.rva, 2) == ev.original
+    assert m.read(m.base + ev.rva, 2) == ev.original and block(m) == (False, False)
 
 
-def test_ground_evade_unknown_grounding_leaves_unlocked():
+def test_old_ground_evade_patch_left_by_an_older_client_is_removed():
     m = mem_with_evade()
     ev, = ABILITY_PATCHES["Evade"]
-    AbilityLock(m, randomized={"Ground Evade"}).sync(received=set(), grounded=None)
+    m.write(m.base + ev.rva, ev.locked)                    # pose par un client 0.6.6 dans ce meme processus
+    lock = AbilityLock(m, randomized={"Ground Evade"})
+    lock.sync(received=set())
+    assert m.read(m.base + ev.rva, 2) == ev.original
+    lock.sync(received=set(), jammed={"Evade"})            # la panne "Evade" garde ce patch (sol et air)
+    assert m.read(m.base + ev.rva, 2) == ev.locked and block(m) == (True, False)
+    lock.sync(received=set())
     assert m.read(m.base + ev.rva, 2) == ev.original
 
 

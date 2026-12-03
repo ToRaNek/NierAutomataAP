@@ -95,6 +95,12 @@ def warehouse(region, label, pos):
     Les emplacements y restent (memes noms, memes identifiants) mais comptent pour le chapitre 05."""
     if label == "Resistance Camp" and region[0] != "C" and pos[0] > 318 and 640 < pos[2] < 695:
         return f"{region[0]}{max(int(region[1:]), 5):02d}"
+    # Interieur du theatre du parc et dessous du theatre : un speedrunner n'a pu y prendre aucun check avant
+    # d'avoir battu le boss du parc, et battre ce boss finit l'objectif "chapitre 4". Vu en jeu avant le boss :
+    # ces emplacements sont dans le batiment, et le dessous du theatre n'est meme pas charge. Ils comptent donc
+    # pour le chapitre 05 (memes noms, memes identifiants).
+    if label in ("Amusement Park: Theater", "Amusement Park: Under the Theater") and region[0] != "C":
+        return f"{region[0]}{max(int(region[1:]), 5):02d}"
     return region
 
 
