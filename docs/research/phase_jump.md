@@ -232,7 +232,28 @@ viennent de `StateBind` (0x31E0B0) applique a l'entree dans la sous-phase (data_
 
 ## 5. Points d'entree possibles pour le client
 
-### A. Rejouer Chapter Select (recommande) - sequence haute, execution non verifiee
+### A. Rejouer Chapter Select (recommande) - sequence haute, execution verifiee en jeu (2026-12-04)
+
+Verifie en jeu par `remote_call` (jeu stable : `[0x102A368] == 1`, `[0xF64A9C] == 2`, aucun menu), c'est ce que
+fait `nier_automata/game/phasejump.py` depuis la 0.6.8 pour toute cible presente dans ChapterData :
+
+- Cibles essayees : B 07-01 (indice 31, 9S), A 07-01 (31, 2B), B 01-01 (1), C 11-01 `00_10_CD` (55),
+  B 09-02 (41), C `70_00_CD_1_Ruined_City` (62, A2). `0x9C6340` a renvoye 1 a chaque fois, aucun plantage,
+  fichiers de sauvegarde inchanges sur le disque.
+- **Les etats de scene sont remis a ceux du chapitre.** Comparaison au debut de B 07-01 : apres un passage par
+  p300 `00_CD_Bunker_2B` (generique de la fin B), le saut brut B laisse 43 quetes annexes en `qXXX/BREAK`
+  (au lieu de 2) et `qb30/FLT`, `qb31/FLT`, `qb32/FLT`, `EM_CA/C1`, `scenarioMail/OPEN` ; le saut A redonne la
+  meme liste qu'une partie qui n'est jamais allee en p300 (39 `REQ`, 2 `BREAK`), a `DT_NPCLayout_None` et
+  `equipMail/CLOSE` pres. Ces etats viennent du `StateBind` de p300 `00_CD_Bunker_2B` (`*qXXX/BREAK`...), que les
+  tables de p100 / p200 ne citent pas : un saut brut vers p200 ne les efface donc jamais.
+- **Les scenes deja jouees repartent.** Apres un saut A vers B 09-02 le dialogue d'ouverture rejoue a chaque
+  fois ; apres un saut brut vers la meme sous-phase il ne rejoue pas la seconde fois.
+- Conserve entre deux sauts A (releve avant / apres) : armes, objets, niveau, programmes de Pod, compteur de
+  coffres, points d'acces.
+- Fin B : la phase passe a p300 `00_CD_Bunker_2B` **pendant le generique** (2B jouable dans le Bunker,
+  indicateur de cinematique 0x11EAC4C a 0 par moments) ; `BackTitle_B`, les bits 0-3 et l'etat `ending_B` ne
+  viennent qu'apres. Le verrou de la route C agit donc avant la proposition de sauvegarde.
+- Seule cible du client hors table : B 07-04 `96_B_Pod_Talk` (saut brut B conserve).
 
 Entree : enregistrement `E` de ChapterData (lu en memoire : `[0x11EABC8] + 0x14 + 0x50 * i`, ou `phases.json`),
 personnage `c` choisi dans le masque `E+8`.

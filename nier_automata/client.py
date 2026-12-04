@@ -463,9 +463,11 @@ async def route_step(ctx: NierContext, locked: str, received: set) -> None:
 
 
 async def replay_step(ctx: NierContext) -> None:
-    """Saut demande depuis l'onglet Chapters : lance des que le jeu est pret (ni menu ni transition)."""
+    """Saut demande depuis l'onglet Chapters : lance des que le jeu est pret (ni menu ni transition).
+    Permis aussi pendant l'attente d'une route ou d'une cle de chapitre : l'onglet ne propose que des chapitres
+    deja atteints et ouverts, et c'est le moyen de repartir d'un chapitre propre si l'histoire reste bloquee."""
     req = getattr(ctx, "chapter_request", None)
-    if not req or ctx.state is None or ctx.state.waiting_route or ctx.state.waiting_chapter >= 0:
+    if not req or ctx.state is None:
         return
     label, target = req
     if await asyncio.to_thread(phasejump.jump, ctx.nier.mem, *target):

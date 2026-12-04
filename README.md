@@ -68,7 +68,8 @@ Everything is named after where it is, so a hint tells you where to go.
 - **Chapters tab** (in the client): every chapter of your game, whether you have reached it, what is missing to
   open it (route item, chapter keys, area Pass), whether its check is sent, and the joke endings you can get
   there with how to get them. **Go** takes you back to a chapter you have already reached and that is not
-  locked, like the game's own Chapter Select. It never sends a check you have not earned.
+  locked, like the game's own Chapter Select. It never sends a check you have not earned. It also works while
+  you wait for a route item or a chapter key: use it if the story ever stops moving after a jump.
 - **Quest: <name>**: finishing a side quest. Most quests close after chapter 7 (checked in game), so they
   never hold an important item; the game still gives its own reward.
 
@@ -173,7 +174,10 @@ There is exactly one item per check.
   Access** item and route C/D the **Route C/D Access** item. If you start a route without its item, the client
   takes you back to the start of chapter 7 of the route you just finished (Pascal's Village, open world, side
   quests still open) so you can keep doing checks. When the item arrives, the client takes you to the start of
-  the new route by itself. Both moves are chapter jumps, like the game's own Chapter Select.
+  the new route by itself. Both moves go through the game's own Chapter Select function, so the game resets
+  its story and quest states for that chapter itself (a side quest you had started but not finished starts
+  over, as with Chapter Select). For route C/D the move back happens during the credits of ending B, before
+  the game offers to save: that is the lock, not a crash.
 - `chapter_locks` (on by default, routes B and C/D only): each big chapter after the first one of the route
   needs one more key (**B Chapter Key**, up to 9; **C/D Chapter Key**, up to 6). Without enough keys the client
   takes you back to the start of the last part of the previous chapter; when the key arrives it takes you to the

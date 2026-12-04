@@ -72,7 +72,8 @@ Chaque check porte le nom de son lieu : un indice dit donc ou aller.
 - **Onglet Chapters** (dans le client) : chaque chapitre de ta partie, s'il est atteint, ce qui manque pour
   l'ouvrir (objet de route, cles de chapitre, Pass de zone), si son check est envoye, et les fins gag qu'on peut
   y obtenir avec la marche a suivre. **Go** te ramene a un chapitre deja atteint et non verrouille, comme le menu
-  Chapter Select du jeu. Il n'envoie jamais un check que tu n'as pas gagne.
+  Chapter Select du jeu. Il n'envoie jamais un check que tu n'as pas gagne. Il marche aussi pendant l'attente
+  d'un objet de route ou d'une cle de chapitre : sers-t'en si l'histoire n'avance plus apres un saut.
 - **Quest: <nom>** : terminer une quete annexe. La plupart se ferment apres le chapitre 7 (verifie en jeu) :
   elles ne contiennent jamais d'objet important ; le jeu donne toujours sa propre recompense.
 
@@ -178,8 +179,10 @@ Il y a exactement un objet par check.
   **Route B Access** et la route C/D l'objet **Route C/D Access**. Si tu commences une route sans son objet, le
   client te ramene au debut du chapitre 7 de la route que tu viens de finir (Village de Pascal, monde ouvert,
   quetes annexes encore ouvertes) pour que tu continues tes checks. Quand l'objet arrive, le client t'emmene
-  tout seul au debut de la nouvelle route. Les deux deplacements sont des sauts de chapitre, comme le menu
-  Chapter Select du jeu.
+  tout seul au debut de la nouvelle route. Les deux deplacements passent par la fonction Chapter Select du jeu :
+  c'est le jeu qui remet ses etats d'histoire et de quetes a ceux du chapitre (une quete annexe commencee mais
+  pas finie repart de zero, comme avec Chapter Select). Pour la route C/D, le retour se fait pendant le generique
+  de la fin B, avant que le jeu propose de sauvegarder : c'est le verrou, pas un plantage.
 - `chapter_locks` (active par defaut, routes B et C/D seulement) : chaque grand chapitre apres le premier de la
   route demande une cle de plus (**B Chapter Key**, 9 au plus ; **C/D Chapter Key**, 6 au plus). Sans assez de
   cles, le client te ramene au debut de la derniere partie du chapitre precedent ; quand la cle arrive, il
